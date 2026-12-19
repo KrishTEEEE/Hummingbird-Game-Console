@@ -1,9 +1,10 @@
 #include <cmath>
+#include <tuple>
 #include "tgaimage.h"
 #include "model.h"
 
-constexpr int width = 4096;
-constexpr int height = 4096;
+constexpr int width = 128;
+constexpr int height = 128;
 
 constexpr TGAColor white = {255, 255, 255, 255}; // attention, BGRA order
 constexpr TGAColor green = {0, 255, 0, 255};
@@ -46,29 +47,11 @@ void line(int ax, int ay, int bx, int by, TGAImage &framebuffer, TGAColor color)
     }
 }
 
-void face(const int width, const int height, vec4 vert0, vec4 vert1, vec4 vert2, TGAImage &framebuffer, TGAColor color)
+void triangle(int ax, int ay, int bx, int by, int cx, int cy, TGAImage &framebuffer, TGAColor color)
 {
-    // the vertices lie in a 3D space between -1 ... +1
-    // we need to map it to the screen space
-    float scale;
-    if (width <= height)
-        scale = 2 / static_cast<float>(width - 1); // width-1 because of midtread quantisation
-    // we want to have a value zero
-    else
-        scale = 2 / static_cast<float>(height - 1);
-
-    // quantization mapping: offset 1 so -1...1 is now 0...2, then divide by scale (or bin width) and round
-    int ax_0, ay_0, ax_1, ay_1, ax_2, ay_2;
-    ax_0 = std::round((vert0.x + 1) / scale);
-    ay_0 = std::round((vert0.y + 1) / scale);
-    ax_1 = std::round((vert1.x + 1) / scale);
-    ay_1 = std::round((vert1.y + 1) / scale);
-    ax_2 = std::round((vert2.x + 1) / scale);
-    ay_2 = std::round((vert2.y + 1) / scale);
-
-    line(ax_0, ay_0, ax_1, ay_1, framebuffer, color);
-    line(ax_1, ay_1, ax_2, ay_2, framebuffer, color);
-    line(ax_0, ay_0, ax_2, ay_2, framebuffer, color);
+    line(ax, ay, bx, by, framebuffer, color);
+    line(bx, by, cx, cy, framebuffer, color);
+    line(cx, cy, ax, ay, framebuffer, color);
 }
 
 std::tuple<int, int> project(vec4 v)
@@ -79,42 +62,35 @@ std::tuple<int, int> project(vec4 v)
 int main(int argc, char **argv)
 {
     TGAImage framebuffer(width, height, TGAImage::RGB);
-
-    Model model("obj/diablo3_pose/diablo3_pose.obj");
-
-    for (int i = 0; i < model.nfaces(); i++)
-    {
-        auto [ax, ay] = project(model.vert(i, 0));
-        auto [bx, by] = project(model.vert(i, 1));
-        auto [cx, cy] = project(model.vert(i, 2));
-        line(ax, ay, bx, by, framebuffer, red);
-        line(bx, by, cx, cy, framebuffer, red);
-        line(ax, ay, cx, cy, framebuffer, red);
-    }
-
-    for (int i = 0; i < model.nverts(); i++)
-    {
-        auto [ax, ay] = project(model.vert(i));
-        framebuffer.set(ax, ay, white);
-    }
-
-    // for(int i = 0; i < model.nfaces(); i++){
-    //     face(model.vert(i, 0), model.vert(i, 1), model.vert(i, 2), framebuffer, red);
-    // }
-
-    // int ax = 7, ay = 3;
-    // int bx = 12, by = 37;
-    // int cx = 62, cy = 53;
-
-    // line(ax, ay, bx, by, framebuffer, blue);
-    // line(cx, cy, bx, by, framebuffer, green);
-    // line(cx, cy, ax, ay, framebuffer, yellow);
-    // line(ax, ay, cx, cy, framebuffer, red);
-
-    // framebuffer.set(ax, ay, white);
-    // framebuffer.set(bx, by, white);
-    // framebuffer.set(cx, cy, white);
-
+    triangle(7, 45, 35, 100, 45, 60, framebuffer, red);
+    triangle(120, 35, 90, 5, 45, 110, framebuffer, white);
+    triangle(115, 83, 80, 90, 85, 120, framebuffer, green);
     framebuffer.write_tga_file("framebuffer.tga");
     return 0;
 }
+
+// int main(int argc, char **argv)
+// {
+//     TGAImage framebuffer(width, height, TGAImage::RGB);
+
+//     Model model("obj/diablo3_pose/diablo3_pose.obj");
+
+//     for (int i = 0; i < model.nfaces(); i++)
+//     {
+//         auto [ax, ay] = project(model.vert(i, 0));
+//         auto [bx, by] = project(model.vert(i, 1));
+//         auto [cx, cy] = project(model.vert(i, 2));
+//         line(ax, ay, bx, by, framebuffer, red);
+//         line(bx, by, cx, cy, framebuffer, red);
+//         line(ax, ay, cx, cy, framebuffer, red);
+//     }
+
+//     for (int i = 0; i < model.nverts(); i++)
+//     {
+//         auto [ax, ay] = project(model.vert(i));
+//         framebuffer.set(ax, ay, white);
+//     }
+
+//     framebuffer.write_tga_file("framebuffer.tga");
+//     return 0;
+// }
