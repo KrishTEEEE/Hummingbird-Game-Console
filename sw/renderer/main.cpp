@@ -49,13 +49,12 @@ void line(int ax, int ay, int bx, int by, TGAImage &framebuffer, TGAColor color)
 
 void triangle(int ax, int ay, int bx, int by, int cx, int cy, TGAImage &framebuffer, TGAColor color)
 {
-    line(ax, ay, bx, by, framebuffer, color);
-    line(bx, by, cx, cy, framebuffer, color);
-    line(cx, cy, ax, ay, framebuffer, color);
+
+
 }
 
 std::tuple<int, int> project(vec4 v)
-{
+{ // Quantisation: offset by 1, then divide by S = 2/(N-1)
     return {std::round((v.x + 1.) * (width - 1) / 2), std::round((v.y + 1.) * (height - 1) / 2)};
 }
 
