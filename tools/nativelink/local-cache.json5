@@ -1,0 +1,35 @@
+// NativeLink as a local remote cache only: an action cache (AC) and a
+// content-addressable store (CAS) on disk, no scheduler, no workers.
+// Bazel talks to it with --remote_cache=grpc://localhost:50051 (see .bazelrc).
+{
+  stores: [
+    {
+      name: "AC",
+      filesystem: {
+        content_path: "${HOME}/.local/nativelink/data/ac",
+        temp_path: "${HOME}/.local/nativelink/data/ac-tmp",
+        eviction_policy: { max_bytes: 1000000000 },      // 1 GB
+      },
+    },
+    {
+      name: "CAS",
+      filesystem: {
+        content_path: "${HOME}/.local/nativelink/data/cas",
+        temp_path: "${HOME}/.local/nativelink/data/cas-tmp",
+        eviction_policy: { max_bytes: 10000000000 },     // 10 GB
+      },
+    },
+  ],
+  servers: [
+    {
+      listener: { http: { socket_address: "127.0.0.1:50051" } },
+      services: {
+        cas: [{ instance_name: "main", cas_store: "CAS" }],
+        ac: [{ instance_name: "main", ac_store: "AC" }],
+        capabilities: [{ instance_name: "main" }],
+        bytestream: [{ instance_name: "main", cas_store: "CAS" }],
+        health: {},
+      },
+    },
+  ],
+}

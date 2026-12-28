@@ -1,0 +1,13 @@
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["check_budget.py"])
+
+# Host-platform selection of the pinned tool suite (macOS arm64 for the laptop, Linux x64 for CI and workers).
+_SUITES = {
+    "@platforms//os:macos": "@oss_cad_suite_darwin_arm64",
+    "@platforms//os:linux": "@oss_cad_suite_linux_x64",
+}
+
+alias(name = "verilator", actual = select({k: v + "//:verilator" for k, v in _SUITES.items()}))
+alias(name = "yosys", actual = select({k: v + "//:yosys" for k, v in _SUITES.items()}))
+alias(name = "suite_files", actual = select({k: v + "//:all_files" for k, v in _SUITES.items()}))

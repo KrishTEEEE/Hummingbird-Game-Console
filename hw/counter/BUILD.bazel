@@ -1,0 +1,75 @@
+load("//tools:hdl.bzl", "verilator_sim", "yosys_report")
+load("@rules_python//python:defs.bzl", "py_binary", "py_test")
+
+N = 8  # number of random vectors; one generator run emits all of them
+
+# --- RTL + testbench -> simulator binary (verilate, compile, link: one action) ----
+verilator_sim(
+    name = "sim_counter",
+    top = "counter",
+    srcs = ["counter.sv"],
+    tb = "counter_tb.cpp",
+)
+
+# --- RTL -> synthesis resource report -> budget test -------------------------------
+yosys_report(
+    name = "synth_counter",
+    top = "counter",
+    srcs = ["counter.sv"],
+)
+
+py_test(
+    name = "budget_counter",
+    srcs = ["//tools:check_budget.py"],
+    main = "check_budget.py",
+    args = ["$(location synth_counter.json)", "LUT=53200", "FF=106400", "DSP=220", "BRAM36=140"],
+    data = ["synth_counter.json"],
+    size = "small",
+)
+
+# --- scripts (no compile step) --------------------------------------------------
+py_binary(name = "gen_vectors", srcs = ["gen_vectors.py"])
+py_binary(name = "ref_counter", srcs = ["ref_counter.py"])
+
+# --- test vectors: one action, N outputs -----------------------------------------
+genrule(
+    name = "vectors",
+    outs = ["vec_%d.txt" % i for i in range(N)],
+    cmd = " && ".join(["$(location :gen_vectors) %d $(location vec_%d.txt)" % (i, i) for i in range(N)]),
+    tools = [":gen_vectors"],
+)
+
+# --- per-vector: reference output, RTL output, compare ---------------------------
+[
+    genrule(
+        name = "ref_out_%d" % i,
+        srcs = ["vec_%d.txt" % i],
+        outs = ["ref_out_%d.txt" % i],
+        cmd = "$(location :ref_counter) $(location vec_%d.txt) $@" % i,
+        tools = [":ref_counter"],
+    )
+    for i in range(N)
+]
+
+[
+    genrule(
+        name = "rtl_out_%d" % i,
+        srcs = ["vec_%d.txt" % i],
+        outs = ["rtl_out_%d.txt" % i],
+        cmd = "$(location :sim_counter) $(location vec_%d.txt) $@" % i,
+        tools = [":sim_counter"],
+    )
+    for i in range(N)
+]
+
+[
+    py_test(
+        name = "compare_%d" % i,
+        srcs = ["compare.py"],
+        main = "compare.py",
+        args = ["$(location rtl_out_%d.txt)" % i, "$(location ref_out_%d.txt)" % i],
+        data = ["rtl_out_%d.txt" % i, "ref_out_%d.txt" % i],
+        size = "small",
+    )
+    for i in range(N)
+]

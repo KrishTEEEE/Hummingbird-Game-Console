@@ -1,0 +1,8 @@
+common --enable_bzlmod
+test --test_output=errors
+
+# Local NativeLink remote cache (start it with tools/nativelink/run-local.sh), opt in per invocation:
+#   bazel test --config=nativelink //hw/counter/...
+build:nativelink --remote_cache=grpc://localhost:50051
+build:nativelink --remote_instance_name=main
+build:nativelink --remote_upload_local_results=true

@@ -1,0 +1,24 @@
+module(name = "hummingbird")
+
+bazel_dep(name = "platforms", version = "1.0.0")
+bazel_dep(name = "rules_python", version = "1.8.5")
+
+# Pinned open-source EDA tools (Verilator, Yosys, ...) from YosysHQ's oss-cad-suite.
+# One archive per host platform; //tools selects the right one.
+http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+
+http_archive(
+    name = "oss_cad_suite_darwin_arm64",
+    url = "https://github.com/YosysHQ/oss-cad-suite-build/releases/download/2026-12-27/oss-cad-suite-darwin-arm64-20261227.tgz",
+    sha256 = "2b4d4ba2babdcd6a6b9956c6b237c737a80ddc6b2d224de38cfe5e43686092fa",
+    strip_prefix = "oss-cad-suite",
+    build_file = "//tools:oss_cad_suite.BUILD",
+)
+
+http_archive(
+    name = "oss_cad_suite_linux_x64",
+    url = "https://github.com/YosysHQ/oss-cad-suite-build/releases/download/2026-12-27/oss-cad-suite-linux-x64-20261227.tgz",
+    sha256 = "b45d4794c5828ee305d8450d1c86fac694f93e0130c562c0ad964e74eacefd69",
+    strip_prefix = "oss-cad-suite",
+    build_file = "//tools:oss_cad_suite.BUILD",
+)

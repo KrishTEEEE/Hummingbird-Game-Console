@@ -1,0 +1,30 @@
+name: ci
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      NATIVELINK_ENDPOINT: ${{ secrets.NATIVELINK_ENDPOINT }}
+      NATIVELINK_API_KEY: ${{ secrets.NATIVELINK_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: bazel-contrib/setup-bazel@0.14.0
+        with:
+          bazelisk-cache: true
+          disk-cache: false
+          repository-cache: true
+      # Cold: every push starts from a blank runner, so without a remote cache
+      # everything (tool archive fetch, verilate, synth, tests) runs from scratch.
+      - name: bazel test (cold)
+        run: bazel test //hw/counter/...
+      # Warm: same runner, same commit, pointed at a shared NativeLink cache.
+      # Runs only when the repository secrets are set.
+      - name: bazel test (NativeLink remote cache)
+        if: ${{ env.NATIVELINK_ENDPOINT != '' }}
+        run: |
+          bazel clean
+          bazel test //hw/counter/... \
+            --remote_cache="$NATIVELINK_ENDPOINT" \
+            --remote_header="x-nativelink-api-key=$NATIVELINK_API_KEY" \
+            --remote_upload_local_results=true
