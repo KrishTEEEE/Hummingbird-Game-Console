@@ -1,6 +1,11 @@
 common --enable_bzlmod
 test --test_output=errors
 
+# Genrule actions otherwise inherit the invoking shell's PATH into their cache key,
+# so two shells (or a laptop and a CI runner) with different PATHs never share
+# cache entries. This pins PATH to a fixed value for every action.
+build --incompatible_strict_action_env
+
 # Local NativeLink remote cache (start it with tools/nativelink/run-local.sh), opt in per invocation:
 #   bazel test --config=nativelink //hw/counter/...
 build:nativelink --remote_cache=grpc://localhost:50051

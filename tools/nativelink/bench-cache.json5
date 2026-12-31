@@ -1,0 +1,18 @@
+// Second, isolated NativeLink cache for benchmarking (port 50052, separate data dir).
+// The replay driver wipes and restarts it so measurements never touch the dev cache.
+{
+  stores: [
+    { name: "AC",  filesystem: { content_path: "${HOME}/.local/hummingbird-bench/nl/ac",  temp_path: "${HOME}/.local/hummingbird-bench/nl/ac-tmp",  eviction_policy: { max_bytes: 1000000000 } } },
+    { name: "CAS", filesystem: { content_path: "${HOME}/.local/hummingbird-bench/nl/cas", temp_path: "${HOME}/.local/hummingbird-bench/nl/cas-tmp", eviction_policy: { max_bytes: 10000000000 } } },
+  ],
+  servers: [{
+    listener: { http: { socket_address: "127.0.0.1:50052" } },
+    services: {
+      cas: [{ instance_name: "main", cas_store: "CAS" }],
+      ac: [{ instance_name: "main", ac_store: "AC" }],
+      capabilities: [{ instance_name: "main" }],
+      bytestream: [{ instance_name: "main", cas_store: "CAS" }],
+      health: {},
+    },
+  }],
+}
